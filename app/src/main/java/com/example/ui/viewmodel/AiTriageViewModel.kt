@@ -335,6 +335,12 @@ class AiTriageViewModel : ViewModel() {
         val cleaned = question.trim()
         if (cleaned.isEmpty() || _isChatBusy.value) return
 
+        // 追问同样过红旗检查
+        TriageRuleEngine.checkRedFlags(cleaned)?.let { intercepted ->
+            _triageState.value = TriageUiState.Success(intercepted)
+            return
+        }
+
         val userMsgId = "msg_${++messageSeq}"
         val assistantMsgId = "msg_${++messageSeq}"
         _chatError.value = null

@@ -36,8 +36,18 @@ object TriageRuleEngine {
     )
 
     /** 命中红旗返回急诊结果，否则 null（继续走 AI）。 */
+    private val negations = listOf("没有", "无", "不", "未", "否认")
+
     fun checkRedFlags(text: String): TriageResult? {
-        val hit = redFlags.firstOrNull { flag -> flag.keywords.any { it in text } } ?: return null
+        val hit = redFlags.firstOrNull { flag ->
+            flag.keywords.any { kw ->
+                val idx = text.indexOf(kw)
+                idx >= 0 && negations.none { neg ->
+                    val start = maxOf(0, idx - 3)
+                    neg in text.substring(start, idx)
+                }
+            }
+        } ?: return null
         return TriageResult(
             urgency = TriageUrgency.EMERGENCY,
             urgencyLabel = "建议急诊",
