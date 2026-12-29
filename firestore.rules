@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Zero-Trust Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedList(data, key, maxSize) {
+      return data[key] is list && data[key].size() <= maxSize &&
+             (data[key].size() == 0 || data[key][0] is map);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPatientProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 40 &&
+             data.gender in ['男', '女', '保密'] &&
+             data.age is int && data.age >= 0 && data.age <= 130 &&
+             data.starterSeeded is bool &&
+             isOptionalString(data, 'phone', 30) &&
+             isOptionalString(data, 'medicareCardNo', 40) &&
+             isOptionalString(data, 'allergyInfo', 200) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppointment(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.ticketNumber is string && data.ticketNumber.size() >= 1 && data.ticketNumber.size() <= 20 &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 40 &&
+             data.departmentId is string && data.departmentId.size() >= 1 && data.departmentId.size() <= 40 &&
+             data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 40 &&
+             data.doctorId is string && data.doctorId.size() >= 1 && data.doctorId.size() <= 40 &&
+             data.doctorName is string && data.doctorName.size() >= 1 && data.doctorName.size() <= 40 &&
+             data.doctorTitle is string && data.doctorTitle.size() >= 1 && data.doctorTitle.size() <= 40 &&
+             data.visitDate is string && data.visitDate.size() >= 8 && data.visitDate.size() <= 20 &&
+             data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 30 &&
+             data.roomLocation is string && data.roomLocation.size() >= 1 && data.roomLocation.size() <= 60 &&
+             data.fee is number && data.fee >= 0 && data.fee <= 5000 &&
+             data.status in ['WAITING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] &&
+             isOptionalString(data, 'symptomNote', 300) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMedicalRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.recordNumber is string && data.recordNumber.size() >= 1 && data.recordNumber.size() <= 40 &&
+             isOptionalString(data, 'appointmentId', 128) &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 40 &&
+             data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 40 &&
+             data.doctorName is string && data.doctorName.size() >= 1 && data.doctorName.size() <= 40 &&
+             data.doctorTitle is string && data.doctorTitle.size() >= 1 && data.doctorTitle.size() <= 40 &&
+             data.visitDate is string && data.visitDate.size() >= 8 && data.visitDate.size() <= 20 &&
+             data.chiefComplaint is string && data.chiefComplaint.size() >= 1 && data.chiefComplaint.size() <= 300 &&
+             data.diagnosis is string && data.diagnosis.size() >= 1 && data.diagnosis.size() <= 200 &&
+             isOptionalString(data, 'examinationSummary', 500) &&
+             data.treatmentAdvice is string && data.treatmentAdvice.size() >= 1 && data.treatmentAdvice.size() <= 500 &&
+             isOptionalString(data, 'vitalsSummary', 120) &&
+             isBoundedList(data, 'prescriptions', 20) &&
+             data.recordType in ['OUTPATIENT', 'LAB', 'PRESCRIPTION'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.billNumber is string && data.billNumber.size() >= 1 && data.billNumber.size() <= 40 &&
+             isOptionalString(data, 'appointmentId', 128) &&
+             isOptionalString(data, 'recordId', 128) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.category in ['REGISTRATION', 'MEDICATION', 'EXAM', 'TREATMENT'] &&
+             data.departmentName is string && data.departmentName.size() >= 1 && data.departmentName.size() <= 40 &&
+             data.doctorName is string && data.doctorName.size() >= 1 && data.doctorName.size() <= 40 &&
+             isBoundedList(data, 'items', 20) &&
+             data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000 &&
+             data.insuranceCovered is number && data.insuranceCovered >= 0 && data.insuranceCovered <= data.totalAmount &&
+             data.patientPayAmount is number && data.patientPayAmount >= 0 && data.patientPayAmount <= data.totalAmount &&
+             data.status in ['UNPAID', 'PAID', 'REFUNDED'] &&
+             (!('paymentMethod' in data) || data.paymentMethod in ['WECHAT', 'ALIPAY', 'MEDICARE']) &&
+             (!('paidAt' in data) || isValidTimestamp(data.paidAt)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Patient Profile (Strict PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll(['userId', 'patientName', 'gender', 'age', 'starterSeeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'patientName', 'gender', 'age', 'phone', 'medicareCardNo', 'allergyInfo', 'starterSeeded', 'createdAt', 'updatedAt']) &&
+                       isValidPatientProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidPatientProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['patientName', 'gender', 'age', 'phone', 'medicareCardNo', 'allergyInfo', 'starterSeeded', 'updatedAt']);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // --- Appointments Subcollection ---
+      match /appointments/{appointmentId} {
+        allow get: if isValidId(userId) && isValidId(appointmentId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(appointmentId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'ticketNumber', 'patientName', 'departmentId', 'departmentName', 'doctorId', 'doctorName', 'doctorTitle', 'visitDate', 'timeSlot', 'roomLocation', 'fee', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'ticketNumber', 'patientName', 'departmentId', 'departmentName', 'doctorId', 'doctorName', 'doctorTitle', 'visitDate', 'timeSlot', 'roomLocation', 'fee', 'status', 'symptomNote', 'createdAt', 'updatedAt']) &&
+                         incoming().status == 'WAITING' &&
+                         isValidAppointment(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(appointmentId) &&
+                         isOwner(userId) &&
+                         isValidAppointment(incoming(), userId) &&
+                         existing().status in ['WAITING', 'IN_PROGRESS'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                            ((existing().status == 'WAITING' && incoming().status in ['IN_PROGRESS', 'COMPLETED', 'CANCELLED']) ||
+                             (existing().status == 'IN_PROGRESS' && incoming().status in ['COMPLETED', 'CANCELLED']))) ||
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['symptomNote', 'updatedAt']))
+                         );
+
+        allow delete: if isValidId(userId) && isValidId(appointmentId) && isOwner(userId);
+      }
+
+      // --- Electronic Medical Records Subcollection ---
+      match /records/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(recordId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'recordNumber', 'patientName', 'departmentName', 'doctorName', 'doctorTitle', 'visitDate', 'chiefComplaint', 'diagnosis', 'treatmentAdvice', 'prescriptions', 'recordType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'recordNumber', 'appointmentId', 'patientName', 'departmentName', 'doctorName', 'doctorTitle', 'visitDate', 'chiefComplaint', 'diagnosis', 'examinationSummary', 'treatmentAdvice', 'vitalsSummary', 'prescriptions', 'recordType', 'createdAt', 'updatedAt']) &&
+                         isValidMedicalRecord(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(recordId) &&
+                         isOwner(userId) &&
+                         isValidMedicalRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['chiefComplaint', 'diagnosis', 'examinationSummary', 'treatmentAdvice', 'vitalsSummary', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+      }
+
+      // --- Billing & Payments Subcollection ---
+      match /bills/{billId} {
+        allow get: if isValidId(userId) && isValidId(billId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(billId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll(['userId', 'billNumber', 'title', 'category', 'departmentName', 'doctorName', 'items', 'totalAmount', 'insuranceCovered', 'patientPayAmount', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'billNumber', 'appointmentId', 'recordId', 'title', 'category', 'departmentName', 'doctorName', 'items', 'totalAmount', 'insuranceCovered', 'patientPayAmount', 'status', 'paymentMethod', 'paidAt', 'createdAt', 'updatedAt']) &&
+                         incoming().status in ['UNPAID', 'PAID'] &&
+                         isValidBill(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(billId) &&
+                         isOwner(userId) &&
+                         isValidBill(incoming(), userId) &&
+                         existing().status == 'UNPAID' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().billNumber == existing().billNumber &&
+                         incoming().totalAmount == existing().totalAmount &&
+                         incoming().insuranceCovered == existing().insuranceCovered &&
+                         incoming().patientPayAmount == existing().patientPayAmount &&
+                         (
+                           (incoming().status == 'PAID' &&
+                            ('paymentMethod' in incoming()) &&
+                            ('paidAt' in incoming()) &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentMethod', 'paidAt', 'updatedAt'])) ||
+                           (incoming().status == 'REFUNDED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                         );
+
+        allow delete: if isValidId(userId) && isValidId(billId) && isOwner(userId);
+      }
+    }
+  }
+}

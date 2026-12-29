@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">智慧就医</string>
+    <string name="nav_home">首页</string>
+    <string name="nav_appointments">挂号</string>
+    <string name="nav_records">病历</string>
+    <string name="nav_billing">缴费</string>
+    <string name="auth_title">智慧就医</string>
+    <string name="auth_subtitle">预约挂号 · 电子病历 · 门诊缴费</string>
+    <string name="auth_button_google">使用 Google 账号登录</string>
+    <string name="action_book_appointment">预约挂号</string>
+    <string name="action_pay_now">立即缴费</string>
+    <string name="action_confirm_payment">确认支付</string>
+    <string name="action_add_record">新增记录</string>
+    <string name="action_cancel_appointment">取消挂号</string>
+    <string name="action_sign_out">退出登录</string>
+    <string name="action_save">保存</string>
+    <string name="action_back">返回</string>
+    <string name="desc_hospital_banner">现代医院门诊大厅</string>
+    <string name="desc_doctor_avatar">医生头像</string>
+    <string name="desc_app_logo">智慧就医标识</string>
+</resources>

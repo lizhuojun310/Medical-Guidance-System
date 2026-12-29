@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "PatientProfile": {
+      "title": "PatientProfile",
+      "description": "Private patient profile stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the patient." },
+        "patientName": { "type": "string", "description": "Full display name of the patient." },
+        "gender": { "type": "string", "enum": ["男", "女", "保密"], "description": "Patient gender." },
+        "age": { "type": "integer", "description": "Patient age in years." },
+        "phone": { "type": "string", "description": "Optional contact phone number." },
+        "medicareCardNo": { "type": "string", "description": "Optional masked medical insurance card number." },
+        "allergyInfo": { "type": "string", "description": "Optional allergy history note." },
+        "starterSeeded": { "type": "boolean", "description": "Whether initial sample workflow records were imported." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "patientName", "gender", "age", "starterSeeded", "createdAt", "updatedAt"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Outpatient appointment registration record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "ticketNumber": { "type": "string", "description": "Queue ticket number such as A024." },
+        "patientName": { "type": "string", "description": "Patient name for this visit." },
+        "departmentId": { "type": "string", "description": "Hospital department code." },
+        "departmentName": { "type": "string", "description": "Hospital department name." },
+        "doctorId": { "type": "string", "description": "Assigned doctor ID." },
+        "doctorName": { "type": "string", "description": "Assigned doctor name." },
+        "doctorTitle": { "type": "string", "description": "Doctor professional title." },
+        "visitDate": { "type": "string", "description": "Visit date string in yyyy-MM-dd format." },
+        "timeSlot": { "type": "string", "description": "Scheduled time slot such as 09:00-09:30." },
+        "roomLocation": { "type": "string", "description": "Building, floor and room number." },
+        "fee": { "type": "number", "description": "Registration fee in CNY." },
+        "status": { "type": "string", "enum": ["WAITING", "IN_PROGRESS", "COMPLETED", "CANCELLED"], "description": "Visit workflow status." },
+        "symptomNote": { "type": "string", "description": "Optional patient symptom description." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "ticketNumber", "patientName", "departmentId", "departmentName", "doctorId", "doctorName", "doctorTitle", "visitDate", "timeSlot", "roomLocation", "fee", "status", "createdAt", "updatedAt"]
+    },
+    "MedicalRecord": {
+      "title": "MedicalRecord",
+      "description": "Electronic medical record, lab report, or prescription record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "recordNumber": { "type": "string", "description": "Unique medical record identifier." },
+        "appointmentId": { "type": "string", "description": "Optional linked appointment document ID." },
+        "patientName": { "type": "string", "description": "Patient name." },
+        "departmentName": { "type": "string", "description": "Department name." },
+        "doctorName": { "type": "string", "description": "Attending doctor name." },
+        "doctorTitle": { "type": "string", "description": "Attending doctor title." },
+        "visitDate": { "type": "string", "description": "Visit date in yyyy-MM-dd format." },
+        "chiefComplaint": { "type": "string", "description": "Chief complaint summary." },
+        "diagnosis": { "type": "string", "description": "Primary clinical diagnosis." },
+        "examinationSummary": { "type": "string", "description": "Optional lab or physical examination summary." },
+        "treatmentAdvice": { "type": "string", "description": "Doctor advice and follow-up plan." },
+        "vitalsSummary": { "type": "string", "description": "Optional vital signs summary." },
+        "prescriptions": { "type": "array", "description": "Bounded list (max 20) of prescribed medications." },
+        "recordType": { "type": "string", "enum": ["OUTPATIENT", "LAB", "PRESCRIPTION"], "description": "Category of medical record." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "recordNumber", "patientName", "departmentName", "doctorName", "doctorTitle", "visitDate", "chiefComplaint", "diagnosis", "treatmentAdvice", "prescriptions", "recordType", "createdAt", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Outpatient billing and payment record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "billNumber": { "type": "string", "description": "Unique bill identifier." },
+        "appointmentId": { "type": "string", "description": "Optional linked appointment document ID." },
+        "recordId": { "type": "string", "description": "Optional linked medical record document ID." },
+        "title": { "type": "string", "description": "Short summary title for the bill." },
+        "category": { "type": "string", "enum": ["REGISTRATION", "MEDICATION", "EXAM", "TREATMENT"], "description": "Bill category." },
+        "departmentName": { "type": "string", "description": "Department issuing the charge." },
+        "doctorName": { "type": "string", "description": "Attending doctor name." },
+        "items": { "type": "array", "description": "Bounded list (max 20) of charge line items." },
+        "totalAmount": { "type": "number", "description": "Total bill amount in CNY." },
+        "insuranceCovered": { "type": "number", "description": "Medical insurance covered amount in CNY." },
+        "patientPayAmount": { "type": "number", "description": "Out-of-pocket patient payable amount in CNY." },
+        "status": { "type": "string", "enum": ["UNPAID", "PAID", "REFUNDED"], "description": "Payment status." },
+        "paymentMethod": { "type": "string", "enum": ["WECHAT", "ALIPAY", "MEDICARE"], "description": "Optional payment method once settled." },
+        "paidAt": { "type": "string", "format": "date-time", "description": "Optional settlement timestamp written with FieldValue.serverTimestamp()." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Update timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "billNumber", "title", "category", "departmentName", "doctorName", "items", "totalAmount", "insuranceCovered", "patientPayAmount", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "PatientProfile" },
+      "description": "Private patient profile owned strictly by the authenticated user."
+    },
+    "/users/{userId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "Appointment" },
+      "description": "Patient appointment registrations scoped under the owner user document."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "MedicalRecord" },
+      "description": "Patient electronic medical records scoped under the owner user document."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "Bill" },
+      "description": "Patient billing and payment records scoped under the owner user document."
+    }
+  }
+}
