@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.HospitalCatalog
+import com.example.data.model.TriageRuleEngine
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -250,10 +251,16 @@ class AiTriageViewModel : ViewModel() {
         val cleaned = symptomText.trim()
         if (cleaned.isEmpty()) return
 
-        _triageState.value = TriageUiState.Loading
         _chatError.value = null
         _chatMessages.value = emptyList()
         chatHistory.clear()
+
+        // 规则层优先：危险信号在调用 AI 前硬拦截
+        TriageRuleEngine.checkRedFlags(cleaned)?.let { intercepted ->
+            _triageState.value = TriageUiState.Success(intercepted)
+            return
+        }
+        _triageState.value = TriageUiState.Loading
 
         viewModelScope.launch {
             try {
@@ -313,15 +320,13 @@ class AiTriageViewModel : ViewModel() {
                 )
                 _triageState.value = TriageUiState.Success(result)
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "AI triage timed out after fallback attempt", e)
-                _triageState.value = TriageUiState.Error("导诊响应超时，请检查网络后重试。")
+                Log.e(TAG, "AI triage timed out; rule fallback", e)
+                _triageState.value = TriageUiState.Success(TriageRuleEngine.fallback(cleaned))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "AI triage failed", e)
-                _triageState.value = TriageUiState.Error(
-                    e.localizedMessage ?: "AI 导诊服务暂时不可用，请稍后重试。"
-                )
+                Log.e(TAG, "AI triage failed; rule fallback", e)
+                _triageState.value = TriageUiState.Success(TriageRuleEngine.fallback(cleaned))
             }
         }
     }
