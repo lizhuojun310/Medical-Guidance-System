@@ -61,6 +61,7 @@ import com.example.data.repository.ClinicRepository
 import com.example.ui.auth.signOutUser
 import com.example.ui.components.HospitalFloorGuideDialog
 import com.example.ui.components.PatientProfileDialog
+import com.example.ui.screens.AiTriageScreen
 import com.example.ui.screens.AppointmentDetailScreen
 import com.example.ui.screens.AppointmentsScreen
 import com.example.ui.screens.BillDetailScreen
@@ -69,12 +70,14 @@ import com.example.ui.screens.BookingScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.RecordDetailScreen
 import com.example.ui.screens.RecordsScreen
+import com.example.ui.viewmodel.AiTriageViewModel
 import com.example.ui.viewmodel.ClinicViewModel
 import com.example.ui.viewmodel.UiState
 import com.google.firebase.firestore.FirebaseFirestore
 
 object ClinicRoutes {
     const val HOME = "home"
+    const val AI_TRIAGE = "ai_triage"
     const val APPOINTMENTS = "appointments"
     const val BOOKING = "booking?doctorId={doctorId}"
     const val APPOINTMENT_DETAIL = "appointment_detail/{appointmentId}"
@@ -129,6 +132,8 @@ fun ClinicApp(
             }
         }
     )
+
+    val aiTriageViewModel: AiTriageViewModel = viewModel(key = "${currentUserId}_ai_triage")
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -253,6 +258,7 @@ fun ClinicApp(
                             totalUnpaidAmount = totalUnpaidAmount,
                             onOpenProfile = { showProfileDialog = true },
                             onOpenFloorGuide = { showFloorGuideDialog = true },
+                            onNavigateAiTriage = { navController.navigate(ClinicRoutes.AI_TRIAGE) },
                             onNavigateBooking = { navController.navigate(ClinicRoutes.booking()) },
                             onNavigateAppointments = { switchTab(ClinicRoutes.APPOINTMENTS) },
                             onNavigateRecords = { switchTab(ClinicRoutes.RECORDS) },
@@ -262,6 +268,16 @@ fun ClinicApp(
                             },
                             onOpenRecordDetail = { recId ->
                                 navController.navigate(ClinicRoutes.recordDetail(recId))
+                            },
+                        )
+                    }
+
+                    composable(ClinicRoutes.AI_TRIAGE) {
+                        AiTriageScreen(
+                            viewModel = aiTriageViewModel,
+                            onBack = { navController.popBackStack() },
+                            onBookDoctor = { doctorId ->
+                                navController.navigate(ClinicRoutes.booking(doctorId))
                             },
                         )
                     }

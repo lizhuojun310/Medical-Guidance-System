@@ -1,5 +1,6 @@
 package com.example.ui.auth
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MedicalInformation
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Shield
@@ -31,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +64,7 @@ import com.example.R
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
+    onSkipSignIn: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -185,9 +190,14 @@ fun AuthScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 FeatureRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = "AI 智能导诊",
+                    subtitle = "描述症状即可评估急重程度，智能推荐匹配科室并直达挂号",
+                )
+                FeatureRow(
                     icon = Icons.Rounded.CalendarMonth,
                     title = "智能预约挂号",
-                    subtitle = "覆盖心内、呼吸、儿科等8大科室，实时生成电子叫号单",
+                    subtitle = "覆盖心内、呼吸、儿科等 8 大科室，实时生成电子叫号单",
                 )
                 FeatureRow(
                     icon = Icons.Rounded.MedicalInformation,
@@ -197,7 +207,7 @@ fun AuthScreen(
                 FeatureRow(
                     icon = Icons.Rounded.Payments,
                     title = "透明门诊缴费",
-                    subtitle = "自动计算医保统筹与个人自付金额，支持单笔与合并支付",
+                    subtitle = "自动测算医保统筹与个人自付金额，支持单笔与合并支付",
                 )
             }
 
@@ -249,7 +259,7 @@ fun AuthScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(54.dp)
                     .testTag("google_sign_in_button"),
             ) {
                 if (isLoading) {
@@ -266,6 +276,25 @@ fun AuthScreen(
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = onSkipSignIn,
+                enabled = !isLoading,
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("skip_sign_in_button"),
+            ) {
+                Text(
+                    text = "暂不登录，先体验",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
 
             Spacer(Modifier.height(14.dp))
@@ -287,6 +316,35 @@ fun AuthScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+
+            Spacer(Modifier.height(12.dp))
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .size(16.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "当前云端支持 Google 安全登录；手机号与医保就诊卡号可在登录后前往「患者档案」绑定与管理。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }
@@ -300,7 +358,7 @@ private fun FeatureRow(
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(

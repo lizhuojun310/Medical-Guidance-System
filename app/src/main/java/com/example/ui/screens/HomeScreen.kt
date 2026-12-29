@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
@@ -79,18 +81,22 @@ fun HomeScreen(
     totalUnpaidAmount: Double,
     onOpenProfile: () -> Unit,
     onOpenFloorGuide: () -> Unit,
+    onNavigateAiTriage: () -> Unit,
     onNavigateBooking: () -> Unit,
     onNavigateAppointments: () -> Unit,
     onNavigateRecords: () -> Unit,
     onNavigateBilling: () -> Unit,
     onOpenAppointmentDetail: (String) -> Unit,
     onOpenRecordDetail: (String) -> Unit,
+    isGuest: Boolean = false,
+    onBindAccount: () -> Unit = {},
 ) {
     val profile = (profileState as? UiState.Success)?.data
     val latestRecord = (recordsState as? UiState.Success)?.data?.firstOrNull()
     val clinicColors = LocalClinicColors.current
 
     val activeStep = when {
+        isGuest -> 0
         activeAppointment == null && unpaidBillCount > 0 -> 3
         activeAppointment?.status == AppointmentStatus.IN_PROGRESS.name -> 2
         activeAppointment?.status == AppointmentStatus.WAITING.name && unpaidBillCount == 0 -> 1
@@ -122,13 +128,17 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "您好，${profile?.patientName ?: "林晓明"}",
+                            text = if (isGuest) "欢迎使用智慧就医" else "您好，${profile?.patientName ?: "患者"}",
                             style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "医保卡：${profile?.medicareCardNo?.ifBlank { "未绑定" } ?: "3101****8821"}",
+                            text = if (isGuest) {
+                                "未登录模式 · 可先使用 AI 导诊与科室浏览"
+                            } else {
+                                "医保卡：${profile?.medicareCardNo?.ifBlank { "未绑定" } ?: "未绑定"}"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -231,7 +241,7 @@ fun HomeScreen(
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 1.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(18.dp)) {
@@ -270,8 +280,67 @@ fun HomeScreen(
                 }
             }
 
+            // Guest Bind Account Banner
+            if (isGuest) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onBindAccount)
+                            .testTag("guest_bind_account_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AccountCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "绑定账号，查看个人就诊记录",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Text(
+                                    text = "同步您的预约挂号、电子病历与缴费账单",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                                )
+                            }
+                            Button(
+                                onClick = onBindAccount,
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.testTag("guest_bind_account_button"),
+                            ) {
+                                Text("去绑定", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
+
             // Pending Payment Alert Banner (when unpaid bills exist)
-            if (unpaidBillCount > 0) {
+            if (!isGuest && unpaidBillCount > 0) {
                 item {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
@@ -331,48 +400,67 @@ fun HomeScreen(
                 }
             }
 
-            // Quick Action Bento Row
+            // Quick Action Clean 2x2 Bento Grid
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    QuickActionTile(
-                        title = "预约挂号",
-                        subtitle = "8大热门科室",
-                        icon = Icons.Rounded.CalendarMonth,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        iconTint = MaterialTheme.colorScheme.primary,
-                        badgeCount = 0,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_book"),
-                        onClick = onNavigateBooking,
-                    )
-                    QuickActionTile(
-                        title = "电子病历",
-                        subtitle = "报告与处方",
-                        icon = Icons.Rounded.MedicalInformation,
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        iconTint = MaterialTheme.colorScheme.secondary,
-                        badgeCount = 0,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_records"),
-                        onClick = onNavigateRecords,
-                    )
-                    QuickActionTile(
-                        title = "门诊缴费",
-                        subtitle = "医保直付",
-                        icon = Icons.Rounded.Payments,
-                        containerColor = clinicColors.warningContainer,
-                        iconTint = clinicColors.warning,
-                        badgeCount = unpaidBillCount,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("quick_action_billing"),
-                        onClick = onNavigateBilling,
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        QuickActionTile(
+                            title = "AI 导诊",
+                            subtitle = "智能匹配科室",
+                            icon = Icons.Rounded.AutoAwesome,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            iconTint = MaterialTheme.colorScheme.primary,
+                            badgeCount = 0,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_ai_triage"),
+                            onClick = onNavigateAiTriage,
+                        )
+                        QuickActionTile(
+                            title = "预约挂号",
+                            subtitle = "8 大热门科室",
+                            icon = Icons.Rounded.CalendarMonth,
+                            containerColor = clinicColors.infoContainer,
+                            iconTint = clinicColors.info,
+                            badgeCount = 0,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_book"),
+                            onClick = onNavigateBooking,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        QuickActionTile(
+                            title = "电子病历",
+                            subtitle = "报告与处方",
+                            icon = Icons.Rounded.MedicalInformation,
+                            containerColor = clinicColors.successContainer,
+                            iconTint = clinicColors.success,
+                            badgeCount = 0,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_records"),
+                            onClick = onNavigateRecords,
+                        )
+                        QuickActionTile(
+                            title = "门诊缴费",
+                            subtitle = "医保直付",
+                            icon = Icons.Rounded.Payments,
+                            containerColor = clinicColors.warningContainer,
+                            iconTint = clinicColors.warning,
+                            badgeCount = unpaidBillCount,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_billing"),
+                            onClick = onNavigateBilling,
+                        )
+                    }
                 }
             }
 
@@ -388,6 +476,14 @@ fun HomeScreen(
                     QueueTicketCard(
                         appointment = activeAppointment,
                         onClick = { onOpenAppointmentDetail(activeAppointment.id) },
+                    )
+                } else if (isGuest) {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.CalendarMonth,
+                        title = "绑定账号后可查看待就诊预约",
+                        subtitle = "您也可以先使用 AI 导诊或浏览科室与医生信息",
+                        actionLabel = "绑定账号",
+                        onAction = onBindAccount,
                     )
                 } else {
                     EmptyStateCard(
@@ -408,11 +504,19 @@ fun HomeScreen(
                     onAction = onNavigateRecords,
                 )
                 Spacer(Modifier.height(10.dp))
-                if (latestRecord != null) {
+                if (isGuest) {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.MedicalInformation,
+                        title = "绑定账号后查阅您的电子病历",
+                        subtitle = "绑定后自动安全加密同步门诊病历、检验摘要与处方",
+                        actionLabel = "绑定账号",
+                        onAction = onBindAccount,
+                    )
+                } else if (latestRecord != null) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 1.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenRecordDetail(latestRecord.id) }
@@ -489,12 +593,14 @@ private fun QuickActionTile(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = modifier.clickable(onClick = onClick),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             BadgedBox(
                 badge = {
@@ -510,7 +616,7 @@ private fun QuickActionTile(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(containerColor),
                     contentAlignment = Alignment.Center,
@@ -519,25 +625,27 @@ private fun QuickActionTile(
                         imageVector = icon,
                         contentDescription = title,
                         tint = iconTint,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -553,7 +661,7 @@ private fun QueueTicketCard(
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)

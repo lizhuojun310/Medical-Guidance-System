@@ -2,37 +2,37 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Clinical Teal Palette
-val TealPrimary = Color(0xFF0B6E75)
+// Light Clinical Teal Palette (Pure & Minimal)
+val TealPrimary = Color(0xFF0A6C74)
 val OnTealPrimary = Color(0xFFFFFFFF)
-val TealPrimaryContainer = Color(0xFFCDEEF0)
+val TealPrimaryContainer = Color(0xFFD6F1F3)
 val OnTealPrimaryContainer = Color(0xFF002022)
 
-val HarborBlueSecondary = Color(0xFF2C5E8A)
+val HarborBlueSecondary = Color(0xFF2B608D)
 val OnHarborBlueSecondary = Color(0xFFFFFFFF)
-val HarborBlueContainer = Color(0xFFD6E7F7)
+val HarborBlueContainer = Color(0xFFE0EEF9)
 val OnHarborBlueContainer = Color(0xFF0B253C)
 
-val AmberTertiary = Color(0xFFC07714)
+val AmberTertiary = Color(0xFFB97214)
 val OnAmberTertiary = Color(0xFFFFFFFF)
-val AmberContainer = Color(0xFFFDEBC8)
+val AmberContainer = Color(0xFFFEF1D6)
 val OnAmberContainer = Color(0xFF3E2200)
 
-val AlabasterBackground = Color(0xFFF4F8F8)
-val InkOnBackground = Color(0xFF142122)
+val AlabasterBackground = Color(0xFFF7FAFA)
+val InkOnBackground = Color(0xFF132224)
 val PureSurface = Color(0xFFFFFFFF)
-val InkOnSurface = Color(0xFF142122)
-val MistSurfaceVariant = Color(0xFFE4ECEC)
-val SlateOnSurfaceVariant = Color(0xFF475B5D)
+val InkOnSurface = Color(0xFF132224)
+val MistSurfaceVariant = Color(0xFFECF2F2)
+val SlateOnSurfaceVariant = Color(0xFF536769)
 
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
-val SurfaceContainerLowLight = Color(0xFFEEF4F4)
-val SurfaceContainerLight = Color(0xFFE6EFEF)
-val SurfaceContainerHighLight = Color(0xFFDDE8E8)
-val SurfaceContainerHighestLight = Color(0xFFD3E0E0)
+val SurfaceContainerLowLight = Color(0xFFF2F7F7)
+val SurfaceContainerLight = Color(0xFFECF3F3)
+val SurfaceContainerHighLight = Color(0xFFE4EEEE)
+val SurfaceContainerHighestLight = Color(0xFFDCE7E7)
 
-val OutlineLight = Color(0xFF6B8082)
-val OutlineVariantLight = Color(0xFFCBD9DA)
+val OutlineLight = Color(0xFF7B9092)
+val OutlineVariantLight = Color(0xFFDDE8E8)
 
 val CrimsonError = Color(0xFFBA3232)
 val OnCrimsonError = Color(0xFFFFFFFF)
