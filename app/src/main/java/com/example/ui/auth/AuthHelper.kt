@@ -48,7 +48,7 @@ fun attemptAutoSignIn(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        webClientId(context) ?: throw IllegalStateException("missing default_web_client_id")
     } catch (_: Exception) {
         onUnauthenticated()
         return
@@ -92,7 +92,7 @@ fun onGoogleSignInClicked(
         return
     }
     val clientId = try {
-        context.getString(R.string.default_web_client_id)
+        webClientId(context) ?: throw IllegalStateException("missing default_web_client_id")
     } catch (_: Exception) {
         onAuthError("未找到 Google 登录配置 (default_web_client_id)")
         return
@@ -140,4 +140,11 @@ fun signOutUser(
             }
         }
     }
+}
+
+
+/** google-services.json 未配置 OAuth 客户端时该资源不存在，运行时查找避免编译期依赖。 */
+private fun webClientId(context: Context): String? {
+    val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+    return if (id == 0) null else context.getString(id).takeIf { it.isNotBlank() }
 }
