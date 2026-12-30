@@ -9,10 +9,10 @@
 - `:app:assembleDebug` BUILD SUCCESSFUL in 44s，产物 app-debug.apk 32 MB。
 - `:app:testDebugUnitTest --tests com.example.TriageRuleEngineTest` BUILD SUCCESSFUL in 24s，4 个用例全过：胸痛红旗拦截、没有胸痛否定不拦截、咳嗽发热兜底呼吸内科、膝盖痛兜底骨科。
 
-## 发现并修复（独立分支，未合 main）
+## 发现并修复（已合并 main，08739ff）
 
 1. `R.string.default_web_client_id` 编译期不存在（google-services.json 无 OAuth 客户端时不生成该资源），AuthHelper 两处引用导致编译失败。改为运行时 getIdentifier 查找，缺失时走未登录/报错分支。
-2. `debug.keystore` 不在仓库，debug 签名配置指向它，克隆后无法打包。沙盒内用 keytool 生成临时 debug keystore 后打包成功。建议：把 debug.keystore 加入仓库（仅 debug 用途）或改用默认 debug 签名。
+2. `debug.keystore` 不在仓库，debug 签名配置指向它，克隆后无法打包。沙盒内用 keytool 生成临时 debug keystore 后打包成功。已按复核意见去掉自定义 debug 签名配置，改用默认 debug 签名，克隆即可打包。
 
 ## 沙盒侧调整（未提交）
 

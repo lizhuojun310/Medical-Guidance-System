@@ -26,4 +26,20 @@ class TriageRuleEngineTest {
         val r = TriageRuleEngine.fallback("膝盖痛，走路困难")
         assertEquals("ortho", r.recommendedDepartmentId)
     }
+
+    @Test fun redFlagVariants() {
+        listOf("突然昏迷了","抽搐不止","吐血了","口角歪斜半身无力","剧烈头痛","想自杀").forEach {
+            assertNotNull(it, TriageRuleEngine.checkRedFlags(it))
+        }
+    }
+
+    @Test fun emptyAndNormalNotIntercepted() {
+        assertNull(TriageRuleEngine.checkRedFlags(""))
+        assertNull(TriageRuleEngine.checkRedFlags("最近有点失眠"))
+    }
+
+    @Test fun fallbackUnknownStillReturns() {
+        val r = TriageRuleEngine.fallback("说不清哪里不舒服")
+        assertNotNull(r.recommendedDepartmentId)
+    }
 }
