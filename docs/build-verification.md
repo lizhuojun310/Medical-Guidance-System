@@ -18,3 +18,24 @@
 
 - settings.gradle.kts 临时删除 foojay-resolver 插件行（沙盒网络拉不到该插件）。
 - local.properties 指向沙盒 SDK 路径。
+
+## 2026-12-31 三项测试缺口补齐
+
+新增 5 个用例（`TriageRuleEngineTest`，由 7 个增至 12 个），只用模拟数据，未改功能行为：
+
+1. `followUpRedFlagIntercepted`：首条正常描述不拦截，追问后续消息补充「现在胸痛得厉害」同样触发红旗拦截，deptId 为 emergency。
+2. `aiTimeoutFallsBackToRules`：真实触发 `TimeoutCancellationException` 后走规则兜底，咳嗽发热推荐 respiratory，reasoning 含命中关键词。
+3. `aiInvalidJsonFallsBackToRules`：非法 JSON 解析抛异常后走规则兜底，胃痛腹泻推荐 gastro，reasoning 含命中关键词。
+4. `fallbackRemainingDeptIds`：补齐 cardiology / gastro / neurology / pediatrics / ophth / derm 的 deptId 断言，并断言均存在于 HospitalCatalog。
+5. `allCatalogDeptIdsReachableByFallback`：HospitalCatalog 全部 8 个科室均可由兜底规则命中，deptId 集合与目录一致。
+
+### 实跑结果
+
+- 环境：Daytona 沙盒 android-large（4 vCPU / 8 GiB），Temurin JDK 17.0.13，kotlinc-jvm 2.2.20，JUnit 4.13.2。
+- 方式：沙盒网络拉不到 Gradle 发行包（services.gradle.org 不通），本次未跑 `:app:testDebugUnitTest`；改用 kotlinc 编译仓库原文件 `TriageRuleEngine.kt`、`HospitalCatalog.kt` 与单测文件实跑，`R`、科室/医生数据类、`TriageResult/TriageUrgency` 用与源码字段一致的最小桩替代（不参与被测逻辑）。
+- 结果：`OK (12 tests)`，12 个用例全部通过，0 失败。
+
+### 覆盖范围说明（非全覆盖）
+
+- 已覆盖：红旗首次拦截与变体、否定不误报、追问后续消息红旗、AI 超时与非法 JSON 两条兜底触发路径（规则层）、全部 8 个目录科室 deptId 断言、空输入、未知症状兜底。
+- 仍未覆盖：ViewModel 层真实 AI 调用与流式追问的集成行为、Firebase/预约/缴费等模块、UI 与真机行为、Gradle `testDebugUnitTest` 全量单测（含 Robolectric 用例）本次未实跑。补齐三项缺口不等于测试全覆盖。
